@@ -121,7 +121,9 @@ export default new Vuex.Store({
       state.journal = entries; // eslint-disable-line no-param-reassign
     },
     addJournalEntry(state, entry) {
-      entry.time = +new Date(); // eslint-disable-line no-param-reassign
+      // The wizard says which day the entry belongs to; without one it is
+      // this moment, the way every entry used to be.
+      if (!entry.time) entry.time = +new Date(); // eslint-disable-line no-param-reassign
       state.journal.push(entry);
     },
     updateJournalEntry(state, updated) {

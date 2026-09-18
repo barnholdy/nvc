@@ -17,7 +17,9 @@
           v-show="step === factStep"
           :isTrigger="isTriggerEntry"
           :initialValue="fact"
-          @changed="fact = $event">
+          :initialDate="date"
+          @changed="fact = $event"
+          @dateChanged="date = $event">
         </journal-add-fact>
 
         <!-- A Trigger names whatever belief struck, and may have to write it
@@ -103,6 +105,7 @@ import { MAX_FEELINGS } from '@/utils/emotions';
 import {
   TRIGGER, REFLECTION, ACTION, entryType, journalBeliefTimes, journalBeliefTruths,
 } from '@/utils/journalBeliefs';
+import { toDateInput, dateInputToTime } from '@/utils/entryDate';
 
 // A Trigger is done after naming what happened and what it set off; a
 // Reflexion works through feelings and meaning before it gets there, and
@@ -146,6 +149,7 @@ export default {
       beliefTimes: editEntry ? journalBeliefTimes(editEntry) : preselected,
       beliefTruths: editEntry ? Object.assign({}, journalBeliefTruths(editEntry)) : {},
       fact: editEntry ? editEntry.fact || '' : '',
+      date: toDateInput(editEntry ? editEntry.time : Date.now()),
       feelings: editEntry ? editEntry.feelings || [] : [],
       meaning: editEntry ? editEntry.meaning || '' : '',
       note: editEntry ? editEntry.note || '' : '',
@@ -207,6 +211,15 @@ export default {
     },
   },
   methods: {
+    // The day the entry is filed under. Unchanged on an edit it stays exactly
+    // the moment it was, down to the second — only actually moving it to
+    // another day gives it a new one.
+    entryTime() {
+      if (this.isEditMode && this.date === toDateInput(this.editEntry.time)) {
+        return this.editEntry.time;
+      }
+      return dateInputToTime(this.date);
+    },
     nextStep() {
       // A Handlung is planned rather than recorded, so from the fork it hands
       // over to the wizard that plans one instead of carrying on here.
@@ -245,18 +258,26 @@ export default {
         meaning: this.isTriggerEntry ? '' : this.meaning.trim(),
         note: this.isTriggerEntry ? '' : this.note.trim(),
       };
+      const time = this.entryTime();
       if (this.isEditMode) {
         // The single-belief fields the Tagebuch used before, and the situation
         // fields the Verlauf used, would otherwise survive the edit and be
         // read in preference to what was just chosen.
-        const kept = Object.assign({}, this.editEntry, payload);
+        const kept = Object.assign({}, this.editEntry, payload, { time });
         delete kept.beliefTime;
         delete kept.credibility;
         delete kept.trigger;
         delete kept.beliefs;
-        this.$store.dispatch('updateJournalEntry', kept);
+        if (time === this.editEntry.time) {
+          this.$store.dispatch('updateJournalEntry', kept);
+        } else {
+          // The moment is what an entry is filed under, so moving it to
+          // another day replaces the row rather than editing it in place.
+          this.$store.dispatch('deleteJournalEntry', this.editEntry);
+          this.$store.dispatch('saveJournalEntry', kept);
+        }
       } else {
-        this.$store.dispatch('saveJournalEntry', payload);
+        this.$store.dispatch('saveJournalEntry', Object.assign({}, payload, { time }));
       }
       this.$router.push('/journal');
     },

@@ -542,6 +542,13 @@ html { overflow-x: hidden; }
   margin: 0 0 8px;
   .v-icon { color: var(--accent-light) !important; font-size: 0.95rem !important; }
 }
+/* The browser's own date field, made to sit in the card like the writing
+   area beside it: its picker and its arrows follow the dark ground because
+   of color-scheme, so nothing of it arrives white on black. */
+.date-field {
+  color-scheme: dark;
+  min-height: 24px;
+}
 .input-card-field {
   display: block;
   width: 100%;
