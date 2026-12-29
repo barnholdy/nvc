@@ -113,9 +113,10 @@ import { toDateInput, dateInputToTime } from '@/utils/entryDate';
 const TRIGGER_STEPS = 3;
 const REFLECTION_STEPS = 6;
 // A Handlung is not written here at all: after the fork it is planned in its
-// own wizard, which asks three questions. The bar counts the whole way, so
-// choosing it shortens the bar the same way choosing a Trigger does.
-const ACTION_STEPS = 4;
+// own wizard, which asks which belief, where it happens, what happens there
+// now, what to try instead and what that is feared to cost. The bar counts
+// the whole way, so the handover does not reset it.
+const ACTION_STEPS = 6;
 
 export default {
   name: 'journal-add',

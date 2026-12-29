@@ -61,9 +61,10 @@ function otherExperimentLines(allBeliefs, belief) {
   return lines;
 }
 
-export function buildActionPrompt(belief, situations, patterns, allBeliefs, journal) {
+export function buildActionPrompt(belief, situations, patterns, allBeliefs, journal, run) {
   const b = belief || {};
   const r = b.reflection || {};
+  const now = run || {};
   const lines = [
     'Du hilfst dabei, ein Verhaltensexperiment zu planen: eine kleine, konkrete '
     + 'Handlung in den nächsten Tagen, bei der sich jemand so verhält, als würde '
@@ -71,6 +72,13 @@ export function buildActionPrompt(belief, situations, patterns, allBeliefs, jour
     '',
     `Überzeugung: "${b.belief || ''}"`,
   ];
+
+  // What this particular run has already settled: the suggestions are for
+  // that moment, not for the belief in general.
+  if (now.context) lines.push(`Situation, um die es diesmal geht: ${now.context}`);
+  if (now.oldAction) {
+    lines.push(`Was in dieser Situation bisher von selbst passiert: ${now.oldAction}`);
+  }
 
   const credibility = beliefCredibility(patterns, b, journal);
   if (credibility !== null) {
@@ -121,8 +129,9 @@ export function buildActionPrompt(belief, situations, patterns, allBeliefs, jour
     '',
     `Schlage genau ${SUGGESTION_COUNT} konkrete Handlungen vor. Jede beschreibt einen `
     + 'einzelnen Moment in den nächsten Tagen: wo, mit wem, wann. Klein, konkret und '
-    + 'überprüfbar — ein Moment, kein Lebensthema. Knüpfe an die vergangenen '
-    + 'Situationen an. Schlage keine Handlung vor, die oben schon steht — weder zu '
+    + 'überprüfbar — ein Moment, kein Lebensthema. Knüpfe an die Situation an, um '
+    + 'die es diesmal geht: jede Handlung ist etwas anderes als das, was dort bisher '
+    + 'von selbst passiert. Schlage keine Handlung vor, die oben schon steht — weder zu '
     + 'dieser noch zu einer anderen Überzeugung; auch keine, die nur anders '
     + 'formuliert dasselbe tut.',
     // The suggestion lands in a field the person writes about themselves in, so

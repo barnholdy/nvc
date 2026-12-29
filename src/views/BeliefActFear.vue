@@ -1,6 +1,6 @@
 <template>
   <div>
-    <wizard-context label="Situation" :quote="situation"></wizard-context>
+    <wizard-context label="Neue Handlung" :quote="situation"></wizard-context>
 
     <p class="wizard-question">Was befürchtest du?</p>
     <p class="wizard-body">Sei präzise: Wer reagiert wie, wenn du das tust?</p>

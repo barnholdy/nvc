@@ -19,16 +19,38 @@
           @changed="beliefTime = $event">
         </belief-act-pick-belief>
 
-        <belief-act-situation
-          v-show="step === situationStep"
+        <!-- Where it happens, what already happens there, what to try
+             instead — then what you are afraid will come of it. -->
+        <belief-act-context
+          v-show="step === contextStep"
+          :entry="entry"
+          :situations="situations"
+          :patterns="allPatterns"
+          :journal="allJournal"
+          :initialValue="experiment.context"
+          @changed="experiment.context = $event">
+        </belief-act-context>
+
+        <belief-act-old-action
+          v-show="step === oldActionStep"
+          :entry="entry"
+          :context="experiment.context"
+          :initialValue="experiment.oldAction"
+          @changed="experiment.oldAction = $event">
+        </belief-act-old-action>
+
+        <belief-act-new-action
+          v-show="step === actionStep"
           :entry="entry"
           :situations="situations"
           :patterns="allPatterns"
           :journal="allJournal"
           :allBeliefs="everyBelief"
+          :context="experiment.context"
+          :oldAction="experiment.oldAction"
           :initialValue="experiment.situation"
           @changed="experiment.situation = $event">
-        </belief-act-situation>
+        </belief-act-new-action>
 
         <belief-act-fear
           v-show="step === fearStep"
@@ -51,11 +73,16 @@
 
 <script>
 import BeliefActPickBelief from '@/views/BeliefActPickBelief.vue';
-import BeliefActSituation from '@/views/BeliefActSituation.vue';
+import BeliefActContext from '@/views/BeliefActContext.vue';
+import BeliefActOldAction from '@/views/BeliefActOldAction.vue';
+import BeliefActNewAction from '@/views/BeliefActNewAction.vue';
 import BeliefActFear from '@/views/BeliefActFear.vue';
 import WizardHeader from '@/components/WizardHeader.vue';
 import WizardFooter from '@/components/WizardFooter.vue';
 import { createExperiment, isPlanned } from '@/utils/experiment';
+
+// A field a run from before these steps existed simply does not have.
+function trimmed(value) { return typeof value === 'string' ? value.trim() : ''; }
 import { ACTION } from '@/utils/journalBeliefs';
 import { beliefStatus } from '@/utils/beliefStatus';
 import { beliefCredibility } from '@/utils/credibility';
@@ -69,7 +96,9 @@ export default {
   name: 'belief-act',
   components: {
     BeliefActPickBelief,
-    BeliefActSituation,
+    BeliefActContext,
+    BeliefActOldAction,
+    BeliefActNewAction,
     BeliefActFear,
     WizardHeader,
     WizardFooter,
@@ -94,7 +123,12 @@ export default {
     // „Zurück“ still walks back through the picker to the fork before it.
     const named = parseInt(this.$route.query.belief, 10);
     const preset = needsBelief && !isNaN(named) ? named : null;
+    // A run planned before these two steps existed has no answers for them.
+    // It must still be possible to reopen and save it, so for those two the
+    // wizard asks without insisting.
+    const legacy = !!(existing && !existing.context && !existing.oldAction);
     return {
+      legacy: legacy,
       // Reached through the Tagebuch's fork, the first question was already
       // answered there — so the bar carries on from it instead of starting
       // over at one.
@@ -102,7 +136,7 @@ export default {
       needsBelief: needsBelief,
       beliefTime: entry ? entry.time : preset,
       step: preset !== null ? 2 : 1,
-      totalSteps: needsBelief ? 3 : 2,
+      totalSteps: needsBelief ? 5 : 4,
       experiment: existing
         ? Object.assign({}, existing)
         : createExperiment(Date.now()),
@@ -161,11 +195,21 @@ export default {
     situations() {
       return situationsForBelief(this.$store.getters.patterns, this.beliefTime);
     },
-    situationStep() { return this.needsBelief ? 2 : 1; },
-    fearStep() { return this.needsBelief ? 3 : 2; },
+    // The picker, when there is one, takes step 1 and pushes the rest along.
+    firstStep() { return this.needsBelief ? 2 : 1; },
+    contextStep() { return this.firstStep; },
+    oldActionStep() { return this.firstStep + 1; },
+    actionStep() { return this.firstStep + 2; },
+    fearStep() { return this.firstStep + 3; },
     isStepComplete() {
       if (this.needsBelief && this.step === 1) return this.beliefTime !== null;
-      if (this.step === this.situationStep) return this.experiment.situation.trim() !== '';
+      if (this.step === this.contextStep) {
+        return this.legacy || trimmed(this.experiment.context) !== '';
+      }
+      if (this.step === this.oldActionStep) {
+        return this.legacy || trimmed(this.experiment.oldAction) !== '';
+      }
+      if (this.step === this.actionStep) return trimmed(this.experiment.situation) !== '';
       // The last step is what makes it a plan: without the fear and its
       // anchor there is nothing for the result to be measured against.
       return isPlanned(this.experiment);
@@ -200,7 +244,7 @@ export default {
       // the date a run carries is the last time it was worked on, so a run
       // picked up today reads as today's plan rather than last month's.
       current.plannedAt = Date.now();
-      if (!current.situation && !current.fear) {
+      if (!current.situation && !current.fear && !current.context && !current.oldAction) {
         return list.filter(function(x) { return x.id !== current.id; });
       }
       const idx = list.findIndex(function(x) { return x.id === current.id; });

@@ -1,25 +1,24 @@
 <template>
   <div>
-    <!-- Both ends of what this action tests, each with the standing it has
-         right now — the question below asks you to act as if the second one
-         held instead of the first. -->
+    <!-- The two steps before this one: where it happens, and what happens
+         there so far. The question below asks for the other thing to do. -->
     <wizard-context
-      v-if="entry"
-      :quote="entry.belief"
-      :credibility="beliefTruth"
-      :credibility-baseline="beliefBaseline"
+      v-if="context || oldAction"
+      label="Situation"
+      :quote="context"
+      :reaction="oldAction"
     ></wizard-context>
 
-    <div v-if="affirmationText" class="aff-box">
-      <p class="aff-text">„{{ affirmationText }}“</p>
-    </div>
-
-    <p class="wizard-question">Was tust du konkret?</p>
+    <p class="wizard-question">Was probierst du stattdessen?</p>
+    <p class="wizard-body">
+      Die Handlung, die Sinn ergibt, sobald dieser Satz wahr ist:
+    </p>
+    <p v-if="affirmationText" class="quote-affirmation new-action-quote">„{{ affirmationText }}“</p>
     <action-prompt :belief="entry"></action-prompt>
 
     <input-card
       v-model="text"
-      label="Deine Handlung"
+      label="Deine neue Handlung"
       :rows="3"
       @focussed="$emit('focussed')"
       @blurred="$emit('blurred')"
@@ -71,27 +70,19 @@
         @click="use(s)"
       >{{ s }}</div>
     </template>
-
-    <!-- Under the field, where it is a reference rather than a question. -->
-    <template v-if="situations.length">
-      <p class="wizard-question">Vergangene Situationen</p>
-      <situation-rows :situations="situations"></situation-rows>
-    </template>
   </div>
 </template>
 
 <script>
 import ActionPrompt from '@/components/ActionPrompt.vue';
-import SituationRows from '@/components/SituationRows.vue';
 import WizardContext from '@/components/WizardContext.vue';
 import InputCard from '@/components/InputCard.vue';
 import { askClaude, loadApiKey, saveApiKey, parseLines } from '@/utils/ai';
 import { buildActionPrompt, SUGGESTION_COUNT } from '@/utils/actionSuggestions';
-import { beliefStanding, beliefCredibility } from '@/utils/credibility';
 
 export default {
-  name: 'belief-act-situation',
-  components: { ActionPrompt, SituationRows, WizardContext, InputCard },
+  name: 'belief-act-new-action',
+  components: { ActionPrompt, WizardContext, InputCard },
   props: {
     // The whole belief, because the prompt names its need, its new feelings and
     // its affirmation.
@@ -104,6 +95,10 @@ export default {
     // Every belief, so actions already planned elsewhere are not suggested again.
     allBeliefs: { type: Array, default: function() { return []; } },
     initialValue: { type: String, default: '' },
+    // The two answers this step builds on — shown above, and handed to the
+    // suggestions so they fit the moment rather than the belief in general.
+    context: { type: String, default: '' },
+    oldAction: { type: String, default: '' },
   },
   data() {
     return {
@@ -121,21 +116,11 @@ export default {
       const list = (this.entry && this.entry.affirmations) || [];
       return list.map(a => a && a.text).filter(Boolean).join(' · ');
     },
-    // Where the belief stands right now, the same number the Überzeugungen
-    // list shows — not a reading taken here.
-    beliefTruth() {
-      return beliefStanding(this.patterns, this.entry, this.journal);
-    },
-    beliefBaseline() {
-      return beliefCredibility(this.patterns, this.entry, this.journal);
-    },
   },
   watch: {
     text(val) { this.$emit('changed', val); },
   },
   methods: {
-    // One decimal, German comma — the same rounding the list cards use.
-    round(v) { return String(Math.round(v * 10) / 10).replace('.', ','); },
     // A suggestion lands in the field, where it can still be reworded — the
     // same way the affirmation step treats its suggestions.
     use(suggestion) {
@@ -159,6 +144,7 @@ export default {
       try {
         const prompt = buildActionPrompt(
           this.entry, this.situations, this.patterns, this.allBeliefs, this.journal,
+          { context: this.context, oldAction: this.oldAction },
         );
         const reply = await askClaude(this.apiKey, prompt, { maxTokens: 600 });
         this.suggestions = parseLines(reply, SUGGESTION_COUNT);
@@ -174,11 +160,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
-/* .aff-box carries no side margin of its own — everywhere else it appears
-   nested inside a .card, which already indents it. Here it stands alone at
-   the top level, so it needs the same side margin every other block on this
-   page has. */
-.aff-box { margin: 0 14px 12px; }
+/* The sentence the new action is supposed to follow from, set where the
+   question can still be read above it. */
+.new-action-quote {
+  margin: 0 16px 14px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
 .suggest-block { margin: 0 16px; }
 .action-row { display: flex; align-items: center; gap: 8px; }
 .error-text { color: var(--danger) !important; }

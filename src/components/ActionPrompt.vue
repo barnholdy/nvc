@@ -10,8 +10,8 @@
 import { colorForFeeling, dedupeByName, sortByEmotion } from '@/utils/emotions';
 import { colorForNeed, sortNeeds } from '@/utils/needs';
 
-// The question every new experiment starts from, shown both in the Handeln list
-// and in the planning wizard. One component, so the two cannot drift apart.
+// The question the new action is found from, in the planning wizard. Built in
+// JS so the coloured needs and feelings sit inside the sentence.
 export default {
   name: 'action-prompt',
   props: {
@@ -31,9 +31,12 @@ export default {
       return sortByEmotion(dedupeByName(list));
     },
     segments() {
+      // The situation is settled two steps earlier now, so this no longer
+      // goes looking for one: what is left to find is the other thing to do
+      // in it.
       const parts = [{
-        text: 'In welcher konkreten Situation in den nächsten Tagen könntest du dich so '
-          + 'verhalten, als würde nicht die Überzeugung, sondern die Affirmation gelten? ',
+        text: 'Was könntest du in dieser Situation tun, als würde nicht die Überzeugung, '
+          + 'sondern die Affirmation gelten? ',
       }];
 
       const needs = this.needs;
@@ -64,7 +67,7 @@ export default {
       }
 
       parts.push({
-        text: 'Wo, mit wem, wann? Klein, konkret, überprüfbar — ein Moment, kein Lebensthema.',
+        text: 'Klein, konkret, überprüfbar — ein Moment, kein Lebensthema.',
       });
       return parts;
     },

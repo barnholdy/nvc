@@ -33,6 +33,13 @@ const LEGACY_FEAR_SCALE_MAX = 100;
 export function createExperiment(id) {
   return {
     id: id,
+    // Where it happens, and what already happens there. `situation` is the
+    // new action despite its name: it has held the planned action since
+    // before the run asked for a context of its own, and everything that
+    // reads a run back — the Tagebuch, the trend chart, the suggestions —
+    // reads the action from it.
+    context: '',
+    oldAction: '',
     situation: '',
     fear: '',
     fearExpected: null,
